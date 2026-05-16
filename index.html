@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Price - Gestão áXon</title>
+    <link rel="manifest" href="manifest.json">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        .logo-box { background: #ff6b00; border-radius: 12px; }
+        body { background-color: #f8fafc; font-family: 'Inter', sans-serif; color: #1e293b; }
+        .input-axon { width: 100%; padding: 0.85rem; border-radius: 1rem; border: 1px solid #e2e8f0; background: white; margin-bottom: 0.5rem; outline: none; font-size: 0.9rem; }
+        .input-axon:focus { border-color: #ff6b00; }
+        .aba-ativa { border-bottom: 4px solid #ff6b00; color: #ff6b00; font-weight: bold; }
+        .secao-titulo { font-size: 0.65rem; font-weight: 900; color: #ea580c; text-transform: uppercase; margin-bottom: 0.5rem; letter-spacing: 0.05em; }
+        .btn-toggle { padding: 0.5rem 1rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; background: white; font-size: 0.8rem; flex: 1; transition: all 0.2s; }
+        .btn-toggle.active { background: #001f3f; color: white; border-color: #001f3f; font-weight: bold; }
+        .card-divisao { background: white; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0; margin-top: 5px; }
+        .txt-explicacao { font-size: 0.7rem; color: #64748b; line-height: 1.3; margin-top: 4px; display: block; font-weight: 400; }
+        .valor-destaque { color: #1e293b; font-weight: 800; font-size: 1.1rem; display: block; }
+        .total-lote-txt { font-size: 10px; color: #475569; font-weight: bold; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-top: 4px; }
+        .btn-categoria { padding: 6px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 9px; font-weight: bold; background: #f1f5f9; flex: 1; text-align: center; }
+    </style>
+</head>
+
+<body class="p-2 md:p-4">
+    <div class="max-w-lg mx-auto bg-white rounded-[2rem] shadow-2xl overflow-hidden border border-slate-200 mb-10">
+        
+        <div class="p-5 flex items-center space-x-4 border-b border-slate-100">
+            <div class="logo-box w-10 h-10 flex items-center justify-center shadow-lg">
+                <span class="text-white text-xl font-bold italic">9</span>
+            </div>
+            <h1 class="text-xl font-bold text-[#001f3f]">Price</h1>
+        </div>
+
+        <div class="flex border-b border-slate-100">
+            <button id="btn-preci" onclick="mudarAba('preci')" class="flex-1 py-3 aba-ativa text-sm">Precificação</button>
+            <button id="btn-espio" onclick="mudarAba('espio')" class="flex-1 py-3 text-slate-400 text-sm">Espionagem</button>
+        </div>
+
+        <div id="aba-preci" class="p-5 space-y-5">
+            <section>
+                <h2 class="secao-titulo">1. Custos Fixos e Operação</h2>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="v_aluguel" placeholder="Aluguel (R$)" class="input-axon" oninput="mascaraMoeda(this)">
+                    <input type="text" id="v_luz" placeholder="Luz/Água (R$)" class="input-axon" oninput="mascaraMoeda(this)">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="v_internet" placeholder="Internet (R$)" class="input-axon" oninput="mascaraMoeda(this)">
+                    <input type="text" id="v_sacolas" placeholder="Sacolas/Embal. (R$)" class="input-axon" oninput="mascaraMoeda(this)">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="qtd_func" placeholder="Qtd Func." class="input-axon">
+                    <input type="text" id="sal_func" placeholder="Salário (R$)" class="input-axon" oninput="mascaraMoeda(this)">
+                </div>
+                <input type="text" id="v_prolabore" placeholder="Seu Pró-labore (Dono) (R$)" class="input-axon" oninput="mascaraMoeda(this)">
+            </section>
+
+            <section class="bg-slate-50 p-4 rounded-2xl">
+                <h2 class="secao-titulo text-blue-900">2. Produto e Proteção</h2>
+                <div class="flex space-x-2 mb-3">
+                    <button id="mode-fardo" onclick="setModo('fardo')" class="btn-toggle active">Fardo/Caixa</button>
+                    <button id="mode-quilo" onclick="setModo('quilo')" class="btn-toggle">Por Quilo</button>
+                </div>
+                <select id="setor_produto" class="input-axon font-semibold text-slate-600">
+                    <option value="0.01">Mercearia (Perda 1%)</option>
+                    <option value="0.02">Mercearia (Perda 2%)</option>
+                    <option value="0.03">Mercearia (Perda 3%)</option>
+                    <option value="0.04">Mercearia (Perda 4%)</option>
+                    <option value="0.05">Mercearia (Perda 5%)</option>
+                    <option value="0.05">Frios/Carnes (Perda 5%)</option>
+                    <option value="0.10">Hortifruti (Perda 10%)</option>
+                </select>
+                
+                <input type="text" id="p_nome" placeholder="Produto (Ex: Arroz)" class="input-axon">
+                
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="p_lote" placeholder="Valor do Lote (R$)" class="input-axon" oninput="mascaraMoeda(this)">
+                    <input type="text" id="p_frete" placeholder="Frete (R$)" class="input-axon" oninput="mascaraMoeda(this)">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2" id="box-qtd-fardo">
+                    <input type="text" id="p_qtd_total" placeholder="Qtd Fardos" class="input-axon">
+                    <div id="box-unid-fardo">
+                        <input type="text" id="p_qtd_unid" placeholder="Unid por Fardo" class="input-axon">
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-2 mt-2">
+                    <input type="text" id="v_taxas" placeholder="Imp. + Cartão (%)" class="input-axon border-orange-200" onfocus="this.value=''" onblur="if(this.value) this.value+='%'">
+                    <input type="text" id="v_reserva" placeholder="Reserva (%)" class="input-axon border-orange-200" onfocus="this.value=''" onblur="if(this.value) this.value+='%'">
+                </div>
+
+                <div class="flex gap-1 my-2">
+                    <button onclick="setMargem(15)" class="btn-categoria">Cesta (15%)</button>
+                    <button onclick="setMargem(35)" class="btn-categoria">Limpeza (35%)</button>
+                    <button onclick="setMargem(50)" class="btn-categoria">Destaque (50%)</button>
+                </div>
+                <input type="text" id="margem_desejada" placeholder="Sua Margem de Lucro (%)" class="input-axon border-blue-200" onfocus="this.value=''" onblur="if(this.value) this.value+='%'">
+            </section>
+
+            <div id="secao-divisao" class="hidden space-y-3 bg-orange-50 p-5 rounded-2xl border border-orange-200">
+                <h2 class="secao-titulo text-orange-700" id="titulo_divisao">3. Divisão Detalhada (Por Unidade)</h2>
+                
+                <div class="card-divisao">
+                    <p class="text-[10px] text-slate-500 uppercase font-bold" id="lbl_reposicao">🛒 1ª PARTE: REPOSIÇÃO (POR UNIDADE)</p>
+                    <span id="div_estoque" class="valor-destaque text-slate-700">R$ 0,00</span>
+                    <span id="total_estoque_lote" class="total-lote-txt">Total do Lote: R$ 0,00</span>
+                    <span class="txt-explicacao">Este valor vai para o <b>FORNECEDOR e FRETE</b> para repor o produto.</span>
+                </div>
+
+                <div class="card-divisao">
+                    <p class="text-[10px] text-slate-500 uppercase font-bold" id="lbl_contas">🏢 2ª PARTE: CONTAS DA LOJA (POR UNIDADE)</p>
+                    <span id="div_op" class="valor-destaque text-blue-700">R$ 0,00</span>
+                    <span id="total_contas_lote" class="total-lote-txt">Total do Lote: R$ 0,00</span>
+                    <span class="txt-explicacao text-blue-500">Este valor vai para o <b>CAIXA</b> pagar Aluguel, Luz e Funcionários.</span>
+                </div>
+
+                <div class="card-divisao bg-blue-50">
+                    <p class="text-[10px] text-blue-600 uppercase font-bold" id="lbl_banco">🏛️ 3ª PARTE: BANCO, GOVERNO E RESERVA (POR UNIDADE)</p>
+                    <span id="div_protecao" class="valor-destaque text-blue-800">R$ 0,00</span>
+                    <span id="total_protecao_lote" class="total-lote-txt">Total do Lote: R$ 0,00</span>
+                    <span class="txt-explicacao">Este valor vai para o <b>BANCO (Taxa Cartão)</b> e <b>COFRE (Reserva)</b>.</span>
+                </div>
+
+                <div class="card-divisao border-green-200 bg-green-50">
+                    <p class="text-[10px] text-green-600 uppercase font-bold" id="lbl_lucro">💰 4ª PARTE: SEU LUCRO (POR UNIDADE)</p>
+                    <span id="div_lucro_total" class="valor-destaque text-green-700 text-lg">R$ 0,00</span>
+                    <span id="total_lucro_lote" class="total-lote-txt text-green-700 bg-green-100">Lucro Total do Lote: R$ 0,00</span>
+                    <span class="txt-explicacao text-green-700 font-bold">Este valor é <b>SEU (DINHEIRO LIVRE)</b>. Já descontou tudo.</span>
+                </div>
+
+                <div class="p-3 bg-red-100 rounded-xl border border-red-200">
+                    <p class="text-[10px] text-red-600 font-bold uppercase" id="lbl_minimo">VALOR MÍNIMO DE VENDA (NÃO VENDA ABAIXO):</p>
+                    <b id="v_promo" class="text-red-700 text-lg">R$ 0,00</b>
+                </div>
+
+                <button onclick="gerarPDF()" class="w-full mt-2 bg-blue-700 text-white font-black py-4 rounded-xl text-xs uppercase shadow-md">⬇️ Baixar Relatório Detalhado</button>
+            </div>
+
+            <div class="space-y-2 pt-2">
+                <button onclick="calcularReal()" class="w-full bg-orange-500 text-white font-black py-4 rounded-xl shadow-lg uppercase text-sm">Calcular Preço Real</button>
+                <button onclick="zerarPreci()" class="w-full bg-slate-100 text-slate-500 font-bold py-2 rounded-lg uppercase text-[10px]">Zerar Tudo</button>
+            </div>
+        </div>
+
+        <div id="aba-espio" class="hidden p-5 space-y-5">
+            <section class="bg-orange-50 p-5 rounded-[2rem] border border-orange-200">
+                <h2 class="secao-titulo text-orange-700">🕵️ MODO ESPIONAGEM</h2>
+                <input type="text" id="e_nome" placeholder="Produto dele" class="input-axon">
+                <select id="e_setor" class="input-axon font-semibold text-slate-600">
+                    <option value="1.20">Cesta Básica (Markup ~1.20)</option>
+                    <option value="1.35">Limpeza/Higiene (Markup ~1.35)</option>
+                    <option value="1.50">Bebidas/Impulso (Markup ~1.50)</option>
+                </select>
+                <div class="flex space-x-2 mb-3">
+                    <button id="e-mode-unid" onclick="setModoEspio('unid')" class="btn-toggle active">Por Unid/KG</button>
+                    <button id="e-mode-fardo" onclick="setModoEspio('fardo')" class="btn-toggle">Ver por Fardo</button>
+                </div>
+                <input type="text" id="v_vizinho" placeholder="Preço na gôndola (R$)" class="input-axon" oninput="mascaraMoeda(this)">
+                <div id="box-e-fardo" class="hidden">
+                    <input type="text" id="e_qtd_fardo" placeholder="Unidades no fardo (Ex: 6)" class="input-axon">
+                </div>
+                <button onclick="calcularEspio()" class="w-full bg-orange-500 text-white font-black py-4 rounded-xl shadow-lg uppercase text-sm mb-4">REVELAR CUSTO ESTIMADO</button>
+                <div id="res-espio" class="hidden p-4 bg-white rounded-2xl border border-orange-200 text-center">
+                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">O FORNECEDOR DELE COBROU:</p>
+                    <h4 id="espio-custo-unid" class="text-2xl font-black text-[#001f3f] mt-1">R$ 0,00</h4>
+                    <h4 id="espio-custo-total" class="text-xl font-bold text-orange-600 mt-1 hidden">R$ 0,00</h4>
+                </div>
+                <div class="grid grid-cols-2 gap-2 mt-4">
+                    <button onclick="mudarAba('preci')" class="bg-[#001f3f] text-white font-bold py-3 rounded-xl uppercase text-[10px]">⬅ VOLTAR</button>
+                    <button onclick="zerarEspio()" class="bg-[#e2e8f0] text-slate-500 font-bold py-3 rounded-xl uppercase text-[10px]">ZERAR</button>
+                </div>
+            </section>
+        </div>
+
+        <div id="resultado" class="hidden p-6 bg-[#001f3f] text-white rounded-t-[2.5rem]">
+            <p class="text-orange-400 font-bold text-[10px] uppercase tracking-wider" id="lbl_gondola">👉 PREÇO POR UNIDADE NA GÔNDOLA:</p>
+            <h3 id="v_final" class="text-5xl font-black my-1">R$ 0,00</h3>
+            <div class="mt-4 pt-3 border-t border-slate-700">
+                <p class="text-orange-400 font-bold text-[10px] uppercase tracking-wider" id="lbl_bruto_lote">👉 TOTAL BRUTO QUE ENTRARÁ NO CAIXA (LOTE):</p>
+                <h4 id="v_lote_total" class="text-2xl font-bold">R$ 0,00</h4>
+                <p class="text-[10px] text-green-400 font-bold mt-2">"Esse lucro já é LIVRE E LIMPO: já descontou tudo, é 100% seu."</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let modoEspio = 'unid';
+        let modoAtivo = 'fardo'; 
+        let d = {}; 
+
+        function mascaraMoeda(i) {
+            let v = i.value.replace(/\D/g, '');
+            v = (v / 100).toFixed(2) + '';
+            v = v.replace(".", ",");
+            v = v.replace(/(\d)(\d{3})(\d{3}),/g, "$1.$2.$3,");
+            v = v.replace(/(\d)(\d{3}),/g, "$1.$2,");
+            i.value = "R$ " + v;
+        }
+
+        function setMargem(val) { document.getElementById('margem_desejada').value = val + '%'; }
+        
+        function parseValor(id) { 
+            let el = document.getElementById(id); 
+            if (!el) return 0; 
+            let v = el.value.replace("R$ ", "").replace(/\./g, "").replace(",", "."); 
+            return parseFloat(v) || 0; 
+        }
+        
+        function parsePercent(id) { 
+            let el = document.getElementById(id); 
+            return (parseFloat(el.value.replace('%', '')) || 0) / 100; 
+        }
+        
+        function formatarMoeda(valor) { 
+            return valor.toLocaleString('pt-br', { style: 'currency', currency: 'BRL' }); 
+        }
+
+        function mudarAba(aba) {
+            document.getElementById('aba-preci').classList.toggle('hidden', aba !== 'preci');
+            document.getElementById('aba-espio').classList.toggle('hidden', aba !== 'espio');
+            
+            document.getElementById('btn-preci').className = aba === 'preci' ? 'flex-1 py-3 aba-ativa text-sm' : 'flex-1 py-3 text-slate-400 text-sm';
+            document.getElementById('btn-espio').className = aba === 'espio' ? 'flex-1 py-3 aba-ativa text-sm' : 'flex-1 py-3 text-slate-400 text-sm';
+            
+            document.getElementById('resultado').classList.add('hidden');
+        }
+
+        function setModoEspio(modo) {
+            modoEspio = modo;
+            document.getElementById('e-mode-unid').className = modo === 'unid' ? 'btn-toggle active' : 'btn-toggle';
+            document.getElementById('e-mode-fardo').className = modo === 'fardo' ? 'btn-toggle active' : 'btn-toggle';
+            document.getElementById('box-e-fardo').classList.toggle('hidden', modo !== 'fardo');
+        }
+
+        // --- A MÁGICA DOS TEXTOS DINÂMICOS ESTÁ AQUI ---
+        function setModo(modo) {
+            modoAtivo = modo;
+            document.getElementById('mode-fardo').className = modo === 'fardo' ? 'btn-toggle active' : 'btn-toggle';
+            document.getElementById('mode-quilo').className = modo === 'quilo' ? 'btn-toggle active' : 'btn-toggle';
+            
+            if (modo === 'quilo') {
+                document.getElementById('p_nome').placeholder = "Produto (Ex: Alcatra, Tomate)";
+                document.getElementById('p_nome').value = ""; // Limpa pra não confundir
+                document.getElementById('p_lote').placeholder = "Custo da Peça/Caixa (R$)";
+                
+                document.getElementById('p_qtd_unid').value = '1';
+                document.getElementById('box-unid-fardo').classList.add('hidden');
+                
+                document.getElementById('p_qtd_total').placeholder = "Quantos KG? (Ex: 12)";
+                document.getElementById('box-qtd-fardo').classList.remove('grid-cols-2');
+                document.getElementById('box-qtd-fardo').classList.add('grid-cols-1');
+                
+                // Muda os textos do resultado para KG
+                document.getElementById('titulo_divisao').innerText = "3. Divisão Detalhada (Por KG)";
+                document.getElementById('lbl_reposicao').innerText = "🛒 1ª PARTE: REPOSIÇÃO (POR KG)";
+                document.getElementById('lbl_contas').innerText = "🏢 2ª PARTE: CONTAS DA LOJA (POR KG)";
+                document.getElementById('lbl_banco').innerText = "🏛️ 3ª PARTE: BANCO, GOVERNO E RESERVA (POR KG)";
+                document.getElementById('lbl_lucro').innerText = "💰 4ª PARTE: SEU LUCRO (POR KG)";
+                document.getElementById('lbl_gondola').innerText = "👉 PREÇO POR KG NA BALANÇA / GÔNDOLA:";
+                document.getElementById('lbl_bruto_lote').innerText = "👉 TOTAL BRUTO AO VENDER TUDO (A PEÇA/CAIXA):";
+
+            } else {
+                document.getElementById('p_nome').placeholder = "Produto (Ex: Arroz)";
+                document.getElementById('p_nome').value = "";
+                document.getElementById('p_lote').placeholder = "Valor do Lote (R$)";
+                
+                document.getElementById('box-unid-fardo').classList.remove('hidden');
+                document.getElementById('p_qtd_unid').value = "";
+                
+                document.getElementById('p_qtd_total').placeholder = "Qtd Fardos";
+                document.getElementById('box-qtd-fardo').classList.remove('grid-cols-1');
+                document.getElementById('box-qtd-fardo').classList.add('grid-cols-2');
+                
+                // Volta os textos do resultado para Unidade
+                document.getElementById('titulo_divisao').innerText = "3. Divisão Detalhada (Por Unidade)";
+                document.getElementById('lbl_reposicao').innerText = "🛒 1ª PARTE: REPOSIÇÃO (POR UNIDADE)";
+                document.getElementById('lbl_contas').innerText = "🏢 2ª PARTE: CONTAS DA LOJA (POR UNIDADE)";
+                document.getElementById('lbl_banco').innerText = "🏛️ 3ª PARTE: BANCO, GOVERNO E RESERVA (POR UNIDADE)";
+                document.getElementById('lbl_lucro').innerText = "💰 4ª PARTE: SEU LUCRO (POR UNIDADE)";
+                document.getElementById('lbl_gondola').innerText = "👉 PREÇO POR UNIDADE NA GÔNDOLA:";
+                document.getElementById('lbl_bruto_lote').innerText = "👉 TOTAL BRUTO QUE ENTRARÁ NO CAIXA (LOTE):";
+            }
+        }
+
+        function calcularEspio() {
+            const vVenda = parseValor('v_vizinho');
+            const markup = parseFloat(document.getElementById('e_setor').value);
+            const qtd = parseFloat(document.getElementById('e_qtd_fardo').value) || 1;
+            
+            if (vVenda === 0) return alert("Digite o preço do vizinho!");
+
+            const custoUnid = vVenda / markup;
+            
+            document.getElementById('res-espio').classList.remove('hidden');
+            document.getElementById('espio-custo-unid').innerText = formatarMoeda(custoUnid);
+            
+            if (modoEspio === 'fardo') {
+                document.getElementById('espio-custo-total').classList.remove('hidden');
+                document.getElementById('espio-custo-total').innerText = "Custo do Fardo: " + formatarMoeda(custoUnid * qtd);
+            } else { 
+                document.getElementById('espio-custo-total').classList.add('hidden'); 
+            }
+        }
+
+        function calcularReal() {
+            const custosFixos = (parseValor('v_aluguel') + parseValor('v_luz') + parseValor('v_internet') + parseValor('v_sacolas') + (parseFloat(document.getElementById('qtd_func').value) || 0) * parseValor('sal_func') + parseValor('v_prolabore')) * 1.10;
+            const valorLotePago = parseValor('p_lote');
+            const valorFrete = parseValor('p_frete'); 
+            const totalUnid = (parseFloat(document.getElementById('p_qtd_total').value) || 1) * (parseFloat(document.getElementById('p_qtd_unid').value) || 1);
+            const percPerda = parseFloat(document.getElementById('setor_produto').value);
+            const percTaxas = parsePercent('v_taxas');
+            const percReserva = parsePercent('v_reserva');
+            const percLucro = parsePercent('margem_desejada');
+
+            if (valorLotePago === 0) return alert("Preencha o valor da compra!");
+
+            const custoTotalDeAquisicao = valorLotePago + valorFrete; 
+            const custoUnidCompra = custoTotalDeAquisicao / totalUnid;
+            const fatiaContasUnid = custosFixos / 2500; 
+            const divisor = 1 - (percTaxas + percReserva + percLucro);
+            const vVendaUnid = parseFloat(((custoUnidCompra * (1 + percPerda) + fatiaContasUnid) / (divisor > 0 ? divisor : 0.01)).toFixed(2));
+            
+            const totalReceberLote = vVendaUnid * totalUnid;
+            const totalContasLote = fatiaContasUnid * totalUnid;
+            const totalProtecaoLote = totalReceberLote * (percTaxas + percReserva);
+            
+            const lucroLivreLote = totalReceberLote - (custoTotalDeAquisicao * (1 + percPerda)) - totalContasLote - totalProtecaoLote;
+
+            document.getElementById('secao-divisao').classList.remove('hidden');
+            
+            let labelGeral = modoAtivo === 'quilo' ? "Total da Peça/Caixa: " : "Total do Lote: ";
+            
+            document.getElementById('div_estoque').innerText = formatarMoeda(custoUnidCompra * (1 + percPerda));
+            document.getElementById('total_estoque_lote').innerText = labelGeral + formatarMoeda(custoTotalDeAquisicao * (1 + percPerda));
+            
+            document.getElementById('div_op').innerText = formatarMoeda(fatiaContasUnid);
+            document.getElementById('total_contas_lote').innerText = labelGeral + formatarMoeda(totalContasLote);
+            
+            document.getElementById('div_protecao').innerText = formatarMoeda(vVendaUnid * (percTaxas + percReserva));
+            document.getElementById('total_protecao_lote').innerText = labelGeral + formatarMoeda(totalProtecaoLote);
+            
+            document.getElementById('div_lucro_total').innerText = formatarMoeda(lucroLivreLote / totalUnid);
+            document.getElementById('total_lucro_lote').innerText = "Lucro " + labelGeral + formatarMoeda(lucroLivreLote);
+            
+            document.getElementById('v_promo').innerText = formatarMoeda(vVendaUnid * (1 - percLucro));
+            document.getElementById('resultado').classList.remove('hidden');
+            document.getElementById('v_final').innerText = formatarMoeda(vVendaUnid);
+            document.getElementById('v_lote_total').innerText = formatarMoeda(totalReceberLote);
+
+            d = {
+                nome: document.getElementById('p_nome').value || "Produto",
+                qtd: totalUnid,
+                vVendaUnid: vVendaUnid,
+                vVendaLote: totalReceberLote,
+                custoUnid: custoUnidCompra * (1 + percPerda),
+                custoLote: custoTotalDeAquisicao * (1 + percPerda),
+                valorFornecedorLote: valorLotePago * (1 + percPerda),
+                valorFreteLote: valorFrete * (1 + percPerda), 
+                contasUnid: fatiaContasUnid,
+                contasLote: totalContasLote,
+                protecaoUnid: vVendaUnid * (percTaxas + percReserva),
+                protecaoLote: totalProtecaoLote,
+                lucroUnid: lucroLivreLote / totalUnid,
+                lucroLote: lucroLivreLote,
+                tipoMedida: modoAtivo === 'quilo' ? 'KG' : 'UNIDADES'
+            };
+        }
+
+        function gerarPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'pt', 'a4');
+            const fmt = formatarMoeda;
+
+            const v_aluguel = parseValor('v_aluguel');
+            const v_luz = parseValor('v_luz');
+            const v_internet = parseValor('v_internet');
+            const v_sacolas = parseValor('v_sacolas');
+            const v_salarios = (parseFloat(document.getElementById('qtd_func').value) || 0) * parseValor('sal_func');
+            const v_prolabore = parseValor('v_prolabore');
+            
+            const total_fixos = v_aluguel + v_luz + v_internet + v_sacolas + v_salarios + v_prolabore;
+            
+            const calcFatiaLote = (valorConta) => {
+                if (total_fixos === 0) return 0;
+                return (valorConta / total_fixos) * (d.contasLote / 1.10); 
+            };
+
+            const margem_seguranca_10 = d.contasLote - (d.contasLote / 1.10);
+
+            const p_taxas = parsePercent('v_taxas');
+            const p_reserva = parsePercent('v_reserva');
+            const total_prot_perc = p_taxas + p_reserva;
+            const calcProt = (perc) => {
+                if (total_prot_perc === 0) return 0;
+                return (perc / total_prot_perc) * d.protecaoLote;
+            };
+
+            // CABEÇALHO
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(16);
+            doc.setTextColor(16, 124, 65);
+            doc.text("GESTOR AXON - PLANILHA DE DIVISAO DETALHADA", 40, 50);
+            
+            doc.setFontSize(10);
+            doc.setTextColor(100, 100, 100);
+            doc.text(`PRODUTO: ${d.nome.toUpperCase()} | QUANTIDADE TOTAL: ${d.qtd} ${d.tipoMedida}`, 40, 70);
+
+            doc.setFontSize(12);
+            doc.setTextColor(0, 0, 0);
+            doc.text(`>> VALOR TOTAL AO VENDER TUDO: ${fmt(d.vVendaLote)}`, 40, 105);
+            
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10);
+            doc.text(`"Esse valor e TUDO O QUE VOCE VAI RECEBER dos clientes ao vender os ${d.qtd} ${d.tipoMedida}.`, 40, 125);
+            doc.text(`MAS ESSE DINHEIRO NAO E TODO SEU! Agora veja para onde vai cada parte desse dinheiro:"`, 40, 138);
+
+            let txt_uni = d.tipoMedida === 'KG' ? 'POR KG' : 'POR UNIDADE';
+            let txt_lote = d.tipoMedida === 'KG' ? 'TOTAL DA PECA' : 'TOTAL DO LOTE';
+
+            let linhas = [];
+            
+            linhas.push([{content: '1a PARTE: DINHEIRO PARA REPOR O ESTOQUE', colSpan: 4, styles: {fillColor: [230, 242, 235], fontStyle: 'bold', textColor: [0,0,0]}}]);
+            linhas.push(['Fornecedor (Mercadoria Pura)', fmt(d.valorFornecedorLote/d.qtd), fmt(d.valorFornecedorLote), 'Esse valor NAO E SEU. E so para comprar o produto de novo.']);
+            
+            if (d.valorFreteLote > 0) {
+                linhas.push(['Frete / Transportadora', fmt(d.valorFreteLote/d.qtd), fmt(d.valorFreteLote), 'Custo pago para trazer a mercadoria ate a loja.']);
+            }
+
+            linhas.push([{content: '2a PARTE: DINHEIRO PARA PAGAR AS CONTAS', colSpan: 4, styles: {fillColor: [230, 242, 235], fontStyle: 'bold', textColor: [0,0,0]}}]);
+            if (v_aluguel > 0) linhas.push(['Aluguel da Loja', fmt(calcFatiaLote(v_aluguel)/d.qtd), fmt(calcFatiaLote(v_aluguel)), 'Fatia para pagar o aluguel']);
+            if (v_luz > 0) linhas.push(['Luz e Agua', fmt(calcFatiaLote(v_luz)/d.qtd), fmt(calcFatiaLote(v_luz)), 'Fatia para energia e agua']);
+            if (v_internet > 0) linhas.push(['Internet', fmt(calcFatiaLote(v_internet)/d.qtd), fmt(calcFatiaLote(v_internet)), 'Fatia para a internet']);
+            if (v_sacolas > 0) linhas.push(['Sacolas e Embalagens', fmt(calcFatiaLote(v_sacolas)/d.qtd), fmt(calcFatiaLote(v_sacolas)), 'Custo para embalar e entregar']);
+            if (v_salarios > 0) linhas.push(['Salario dos Funcionarios', fmt(calcFatiaLote(v_salarios)/d.qtd), fmt(calcFatiaLote(v_salarios)), 'Fatia para a folha de pagamento']);
+            if (v_prolabore > 0) linhas.push(['Pro-Labore (Seu Fixo)', fmt(calcFatiaLote(v_prolabore)/d.qtd), fmt(calcFatiaLote(v_prolabore)), 'Seu salario como dono']);
+            if (margem_seguranca_10 > 0) linhas.push(['Fundo de Caixa (Seguranca 10%)', fmt(margem_seguranca_10/d.qtd), fmt(margem_seguranca_10), 'Margem operacional da loja']);
+
+            linhas.push([{content: '3a PARTE: BANCO E GOVERNO', colSpan: 4, styles: {fillColor: [230, 242, 235], fontStyle: 'bold', textColor: [0,0,0]}}]);
+            linhas.push(['Impostos e Taxa de Cartao', fmt(calcProt(p_taxas)/d.qtd), fmt(calcProt(p_taxas)), 'O banco e o governo levam essa parte']);
+            linhas.push(['Reserva de Emergencia da Loja', fmt(calcProt(p_reserva)/d.qtd), fmt(calcProt(p_reserva)), 'Dinheiro guardado para a empresa']);
+
+            linhas.push([{content: '4a PARTE: O QUE SOBROU E SEU DE VERDADE', colSpan: 4, styles: {fillColor: [16, 124, 65], fontStyle: 'bold', textColor: [255,255,255]}}]);
+            linhas.push(['[x] LUCRO REAL LIMPO', fmt(d.lucroUnid), fmt(d.lucroLote), 'SEU BOLSO (Dinheiro livre, ja pagou tudo!)']);
+
+            doc.autoTable({
+                startY: 155,
+                head: [['DESCRICAO DA CONTA', txt_uni, txt_lote, 'EXPLICACAO']],
+                body: linhas,
+                theme: 'grid',
+                headStyles: { fillColor: [16, 124, 65], textColor: 255 },
+                styles: { fontSize: 9, cellPadding: 6, lineColor: [200, 200, 200], lineWidth: 0.5 },
+                columnStyles: { 
+                    0: { cellWidth: 150 }, 
+                    1: { cellWidth: 80, halign: 'right' }, 
+                    2: { cellWidth: 80, halign: 'right' }, 
+                    3: { cellWidth: 200 } 
+                }
+            });
+
+            let finalY = doc.lastAutoTable.finalY + 30;
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(13);
+            doc.setTextColor(0, 0, 0);
+            doc.text(`>> RESUMO FINAL:`, 40, finalY);
+            
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(11);
+            doc.text(`Voce vai receber: ${fmt(d.vVendaLote)}`, 40, finalY + 20);
+            doc.text(`Voce gastou (Mercadoria + Frete + Contas + Taxas): ${fmt(d.vVendaLote - d.lucroLote)}`, 40, finalY + 35);
+            
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(13);
+            doc.setTextColor(16, 124, 65);
+            doc.text(`[x] SEU LUCRO REAL: ${fmt(d.lucroLote)}`, 40, finalY + 55);
+
+            doc.save(`Gestao_Axon_Planilha_${d.nome.replace(/\s+/g, '_')}.pdf`);
+        }
+
+        function zerarEspio() { document.getElementById('v_vizinho').value = ''; document.getElementById('e_nome').value = ''; document.getElementById('res-espio').classList.add('hidden'); }
+        function zerarPreci() { document.querySelectorAll('#aba-preci input').forEach(i => i.value = ''); document.getElementById('resultado').classList.add('hidden'); document.getElementById('secao-divisao').classList.add('hidden'); }
+    </script>
+</body>
+</html>
